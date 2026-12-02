@@ -38,6 +38,7 @@ jobs:
             find . -type f \
               ! -path './.git/*' \
               ! -path './.github/*' \
+              ! -path './BACKLOG.md' \
               -printf 'put "%p" "%p"\n' |
               sed 's#"\./#"#g'
           } > /tmp/sftp-batch.txt
