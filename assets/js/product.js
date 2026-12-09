@@ -45,17 +45,9 @@ document.addEventListener('DOMContentLoaded', function () {
         var modelAnimationFrame = null;
         var modelAnimationTimer = null;
         var modelTouchStart = null;
-        var dialogTouchStart = null;
-        var dialogTouchTimer = null;
-        var dialogTouchZoomed = false;
         var stage = product.querySelector('.mh-product__stage');
         var image = product.querySelector('.mh-product__image');
         var galleryThumbs = product.querySelector('.mh-product__gallery-thumbs');
-        var galleryColumn = product.querySelector('.mh-product__gallery-column');
-        var detailColumn = product.querySelector('.mh-product__detail-column');
-        var moreButton = product.querySelector('.mh-product__more');
-        var previewExpanded = false;
-        var clippedFocusables = new Map();
         var select = product.querySelector('#mh-product-quantity');
         var extras = product.querySelector('.mh-product__extras');
         var extrasList = extras.querySelector('div');
@@ -63,17 +55,6 @@ document.addEventListener('DOMContentLoaded', function () {
         var dialog = product.querySelector('.mh-product__dialog');
         var dialogViewport = dialog.querySelector('.mh-product__dialog-viewport');
         var dialogLens = dialog.querySelector('.mh-product__dialog-lens');
-        var dialogThumbs = dialog.querySelector('.mh-product__dialog-thumbs');
-        var siteBrand = document.querySelector('.mh-brand');
-        var dialogBrand = null;
-        var scrollBeforeDialog = null;
-        if (siteBrand) {
-            dialogBrand = siteBrand.cloneNode(true);
-            dialogBrand.classList.add('mh-product__dialog-brand');
-            dialogBrand.removeAttribute('href');
-            dialogBrand.setAttribute('aria-hidden', 'true');
-            dialog.appendChild(dialogBrand);
-        }
 
         function edition() { return data.editions[editionIndex]; }
         function model() { return edition().models[modelIndex]; }
@@ -87,7 +68,6 @@ document.addEventListener('DOMContentLoaded', function () {
             showFeedback('', false);
         }
         function setTab(name, focus) {
-            previewExpanded = false;
             product.querySelectorAll('[role="tab"]').forEach(function (tab) {
                 var active = tab.id === 'mh-tab-' + name;
                 tab.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -95,132 +75,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 product.querySelector('#' + tab.getAttribute('aria-controls')).hidden = !active;
                 if (active && focus) tab.focus();
             });
-            updatePreview();
-        }
-        function restoreClippedFocusables() {
-            clippedFocusables.forEach(function (tabindex, element) {
-                if (tabindex === null) element.removeAttribute('tabindex');
-                else element.setAttribute('tabindex', tabindex);
-            });
-            clippedFocusables.clear();
-        }
-        function positionMoreAfterText(panel) {
-            var panelRect = panel.getBoundingClientRect();
-            var infoRect = moreButton.parentElement.getBoundingClientRect();
-            var buttonRect = moreButton.getBoundingClientRect();
-            moreButton.style.top = (panelRect.bottom - buttonRect.height - infoRect.top) + 'px';
-            moreButton.style.bottom = 'auto';
-            var walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
-            var nodes = [];
-            var node;
-            while ((node = walker.nextNode())) nodes.push(node);
-            var range = document.createRange();
-            for (var i = nodes.length - 1; i >= 0; i--) {
-                node = nodes[i];
-                if (node.parentElement.closest('.mh-product__features, .mh-product__infusions')) continue;
-                var words = Array.from(node.data.matchAll(/\S+/g));
-                for (var j = words.length - 1; j >= 0; j--) {
-                    range.setStart(node, words[j].index);
-                    range.setEnd(node, words[j].index + words[j][0].length);
-                    var rects = range.getClientRects();
-                    if (rects.length !== 1) continue;
-                    var rect = rects[0];
-                    if (!rect.width || rect.top < panelRect.top || rect.bottom > panelRect.bottom + 1 ||
-                        rect.right + 3 + buttonRect.width > panelRect.right) continue;
-                    var left = rect.right + 3;
-                    var lineHeight = parseFloat(window.getComputedStyle(panel).lineHeight);
-                    if (panelRect.bottom - rect.bottom > lineHeight) {
-                        panel.style.setProperty('--mh-panel-limit', (rect.bottom - panelRect.top + (lineHeight - rect.height) / 2) + 'px');
-                    }
-                    moreButton.style.left = (left - infoRect.left) + 'px';
-                    moreButton.style.top = (rect.top + (rect.height - buttonRect.height) / 2 - infoRect.top) + 'px';
-                    moreButton.style.right = 'auto';
-                    moreButton.style.bottom = 'auto';
-                    moreButton.style.setProperty('--mh-more-cover', Math.max(0, panelRect.right - left - buttonRect.width) + 'px');
-                    return;
-                }
-            }
-        }
-        function updatePreview() {
-            restoreClippedFocusables();
-            var tab = product.querySelector('[role="tab"][aria-selected="true"]');
-            var panel = tab && product.querySelector('#' + tab.getAttribute('aria-controls'));
-            if (!panel) return;
-            var description = panel.id === 'mh-panel-description';
-            var preview = description ? panel.querySelector('.mh-product__description-text') : panel;
-            if (!preview) return;
-            var features = description ? panel.querySelector('.mh-product__features') : null;
-            if (description && (moreButton.parentElement !== panel || moreButton.nextElementSibling !== features)) {
-                panel.insertBefore(moreButton, features);
-            } else if (!description && moreButton.parentElement !== product.querySelector('.mh-product__info')) {
-                product.querySelector('.mh-product__info').appendChild(moreButton);
-            }
-            var desktop = window.matchMedia('(min-width: 901px)').matches;
-            var gallery = stage.hidden ? galleryColumn.querySelector('.mh-product__no-image') : stage;
-            var galleryHeight = gallery.getBoundingClientRect().height;
-            product.style.setProperty('--mh-gallery-height', desktop ? galleryHeight + 'px' : '0px');
-            var style = window.getComputedStyle(preview);
-            var lineHeight = parseFloat(style.lineHeight);
-            var padding = parseFloat(style.paddingTop);
-            var featureSpace = features ? features.getBoundingClientRect().height + parseFloat(window.getComputedStyle(features).marginTop) : 0;
-            var available = desktop ? Math.max(padding + lineHeight, galleryHeight - (preview.getBoundingClientRect().top - detailColumn.getBoundingClientRect().top) - featureSpace - 1) : padding + lineHeight * 6;
-            var limit = padding + Math.max(1, Math.floor((available - padding) / lineHeight)) * lineHeight;
-            preview.classList.toggle('is-collapsed', !previewExpanded);
-            var overflowing = preview.scrollHeight > available + 1;
-            var separateButton = false;
-            if (overflowing && !previewExpanded) {
-                var rows = Array.from(preview.querySelectorAll('.mh-product__infusions li'));
-                if (rows.length) {
-                    var panelTop = preview.getBoundingClientRect().top;
-                    var buttonHeight = parseFloat(window.getComputedStyle(moreButton).lineHeight) || lineHeight;
-                    var positions = rows.map(function (row) {
-                        var rect = row.getBoundingClientRect();
-                        return {top: rect.top - panelTop, bottom: rect.bottom - panelTop};
-                    });
-                    var boundaries = positions.map(function (position) { return position.bottom; }).filter(function (bottom) {
-                        return bottom + buttonHeight + 4 <= available && !positions.some(function (position) {
-                            return position.top < bottom - 1 && position.bottom > bottom + 1;
-                        });
-                    });
-                    if (boundaries.length) {
-                        limit = Math.max.apply(null, boundaries);
-                        separateButton = true;
-                    } else {
-                        var firstRowTop = Math.min.apply(null, positions.map(function (position) { return position.top; }));
-                        if (firstRowTop >= padding && firstRowTop + buttonHeight + 4 <= available) {
-                            limit = firstRowTop;
-                            separateButton = true;
-                        }
-                    }
-                }
-            }
-            preview.style.setProperty('--mh-panel-limit', limit + 'px');
-            if (!overflowing) {
-                previewExpanded = false;
-                preview.classList.remove('is-collapsed');
-            }
-            moreButton.hidden = !overflowing;
-            moreButton.classList.toggle('is-overlay', overflowing && !previewExpanded && !separateButton);
-            moreButton.textContent = previewExpanded ? 'Weniger' : '… Mehr';
-            moreButton.setAttribute('aria-expanded', previewExpanded ? 'true' : 'false');
-            moreButton.setAttribute('aria-controls', panel.id);
-            moreButton.style.removeProperty('left');
-            moreButton.style.removeProperty('top');
-            moreButton.style.removeProperty('right');
-            moreButton.style.removeProperty('bottom');
-            moreButton.style.removeProperty('--mh-more-cover');
-            if (moreButton.classList.contains('is-overlay')) positionMoreAfterText(preview);
-            if (overflowing && !previewExpanded) {
-                var bottom = preview.getBoundingClientRect().bottom;
-                var overlay = moreButton.classList.contains('is-overlay') ? moreButton.getBoundingClientRect() : null;
-                preview.querySelectorAll('a[href],button,input,select,textarea,iframe,audio[controls],video[controls],[contenteditable="true"],[tabindex]').forEach(function (element) {
-                    var rect = element.getBoundingClientRect();
-                    if (rect.bottom > bottom + 1 || (overlay && rect.bottom > overlay.top && rect.top < overlay.bottom && rect.right > overlay.left)) {
-                        clippedFocusables.set(element, element.getAttribute('tabindex'));
-                        element.setAttribute('tabindex', '-1');
-                    }
-                });
-            }
         }
         function renderFeatures(features) {
             var section = document.createElement('section');
@@ -502,8 +356,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
         function render(modelMovement) {
-            restoreClippedFocusables();
-            previewExpanded = false;
             var current = model();
             if (!current) throw new Error('Für diese Ausführung ist keine Variante hinterlegt.');
             quantityIndex = current.quantities.findIndex(function (item) { return !item.unavailable; });
@@ -514,10 +366,7 @@ document.addEventListener('DOMContentLoaded', function () {
             selectedExtraOrder = [];
             product.querySelector('.mh-product__title').textContent = current.name;
             var description = product.querySelector('#mh-panel-description');
-            var descriptionText = document.createElement('div');
-            descriptionText.className = 'mh-product__description-text';
-            descriptionText.innerHTML = current.description + (isTea ? '' : current.taste);
-            description.replaceChildren(descriptionText);
+            description.innerHTML = current.description + (isTea ? '' : current.taste);
             var knowledge = document.createElement('div');
             knowledge.innerHTML = current.knowledge;
             if (isTea) {
@@ -571,51 +420,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     /^Zubereitung\s*:?$/i.test(heading.textContent.trim()) && text === preparationText &&
                     !paragraph.querySelector('a, img, video, audio')) paragraph.remove();
             });
-            var knowledgeTab = product.querySelector('#mh-tab-knowledge');
-            knowledgeTab.textContent = current.knowledgeTitle || 'Wissenswertes';
-            knowledgeTab.hidden = !current.knowledgeEnabled;
-            product.querySelector('#mh-panel-knowledge').replaceChildren(knowledge);
-            if (knowledgeTab.hidden && knowledgeTab.getAttribute('aria-selected') === 'true') setTab('description', false);
+            if (knowledge.textContent.replace(/Geschmack\s*:\s*|Zubereitung\s*:\s*/gi, '').trim() ||
+                knowledge.querySelector('img, video, audio')) {
+                description.appendChild(knowledge);
+            }
             renderFeatures(current.features);
             var preparationPanel = product.querySelector('#mh-panel-preparation');
             var preparationTab = product.querySelector('#mh-tab-preparation');
-            var infusions = isTea && Array.isArray(current.infusions) ? current.infusions : [];
-            preparationPanel.replaceChildren();
-            if (infusions.length) {
-                var list = document.createElement('ol');
-                list.className = 'mh-product__infusions';
-                infusions.forEach(function (infusion, index) {
-                    var row = document.createElement('li');
-                    var number = document.createElement('span');
-                    number.className = 'mh-product__infusion-number';
-                    number.textContent = (index + 1) + '. Aufguss';
-                    row.appendChild(number);
-                    [['temperatur', 'Temperatur', 'temperature', '°'], ['dauer', 'Ziehzeit', 'duration', ' s']].forEach(function (field) {
-                        var detail = document.createElement('span');
-                        detail.className = 'mh-product__infusion-detail';
-                        if (infusion[field[0]]) {
-                            var icon = document.createElement('span');
-                            icon.className = 'mh-product__infusion-icon';
-                            icon.setAttribute('aria-hidden', 'true');
-                            icon.innerHTML = data.preparationIcons[field[2]];
-                            var label = document.createElement('span');
-                            label.className = 'mh-product__infusion-label';
-                            label.textContent = field[1] + ': ';
-                            var value = document.createElement('span');
-                            var raw = infusion[field[0]];
-                            value.textContent = raw + (/^\d+(?:[.,]\d+)?$/.test(raw) ? field[3] : '');
-                            detail.append(icon, label, value);
-                        }
-                        row.appendChild(detail);
-                    });
-                    list.appendChild(row);
-                });
-                preparationPanel.appendChild(list);
-            }
-            if (!isTea && current.preparation) {
-                preparation.className = 'mh-product__preparation-text';
-                preparationPanel.appendChild(preparation);
-            }
+            preparationPanel.innerHTML = current.preparation || '<p>Angaben zur Zubereitung werden ergänzt.</p>';
             preparationTab.hidden = !isTea && !preparationText && !preparation.querySelector('img, video, audio');
             if (preparationTab.hidden && preparationTab.getAttribute('aria-selected') === 'true') setTab('description', false);
             select.replaceChildren();
@@ -631,7 +443,6 @@ document.addEventListener('DOMContentLoaded', function () {
             renderExtras();
             renderGallery();
             updatePurchase();
-            updatePreview();
         }
         function renderDialog() {
             var images = galleryImages();
@@ -641,60 +452,8 @@ document.addEventListener('DOMContentLoaded', function () {
             dialogImage.alt = current.alt || model().name;
             dialogLens.classList.remove('is-active');
             dialogLens.style.backgroundImage = 'url(' + JSON.stringify(current.full) + ')';
-            dialogThumbs.replaceChildren();
-            dialogThumbs.hidden = images.length < 2;
-            images.forEach(function (photo, index) {
-                var button = document.createElement('button');
-                var thumbnail = document.createElement('img');
-                button.type = 'button';
-                button.dataset.index = String(index);
-                button.setAttribute('aria-label', 'Produktbild ' + (index + 1) + ' von ' + images.length + ' anzeigen');
-                button.setAttribute('aria-pressed', index === imageIndex ? 'true' : 'false');
-                thumbnail.src = photo.thumb || photo.full;
-                thumbnail.alt = '';
-                button.appendChild(thumbnail);
-                dialogThumbs.appendChild(button);
-            });
-        }
-        function navigateDialog(step) {
-            var images = galleryImages();
-            if (images.length < 2) return;
-            imageIndex = (imageIndex + step + images.length) % images.length;
-            updateGalleryImage();
-            renderDialog();
-        }
-        function positionDialogLens(clientX, clientY, touch) {
-            var rect = dialogViewport.getBoundingClientRect();
-            var imageRect = touch ? dialog.querySelector('.mh-product__dialog-image').getBoundingClientRect() : rect;
-            var x = clientX - imageRect.left;
-            var y = clientY - imageRect.top;
-            dialogViewport.classList.toggle('is-touch-zooming', Boolean(touch));
-            dialogLens.classList.add('is-active');
-            var lensCenter = dialogLens.clientWidth / 2;
-            var halfWidth = dialogLens.offsetWidth / 2;
-            var halfHeight = dialogLens.offsetHeight / 2;
-            var lensX = touch ? Math.max(halfWidth, Math.min(window.innerWidth - halfWidth, clientX)) : clientX;
-            var lensY = touch ? Math.max(halfHeight, clientY - halfHeight - 16) : clientY;
-            dialogLens.style.left = (lensX - rect.left) + 'px';
-            dialogLens.style.top = (lensY - rect.top) + 'px';
-            dialogLens.style.backgroundSize = (imageRect.width * 2) + 'px ' + (imageRect.height * 2) + 'px';
-            dialogLens.style.backgroundPosition = (lensCenter - x * 2) + 'px ' + (lensCenter - y * 2) + 'px';
-        }
-        function positionDialogBrand() {
-            if (dialogBrand) {
-                var rect = siteBrand.getBoundingClientRect();
-                dialogBrand.style.left = rect.left + 'px';
-                dialogBrand.style.top = rect.top + 'px';
-                dialogBrand.style.width = rect.width + 'px';
-                dialogBrand.style.height = rect.height + 'px';
-                dialog.style.setProperty('--mh-dialog-top', Math.max(90, rect.bottom + 70) + 'px');
-            }
-            var navigation = document.querySelector('.mh-navigation-bar');
-            if (navigation) {
-                var navigationRect = navigation.getBoundingClientRect();
-                dialog.style.setProperty('--mh-dialog-nav-center', (navigationRect.top + navigationRect.height / 2) + 'px');
-                dialog.style.setProperty('--mh-dialog-mobile-top', Math.max(navigationRect.bottom, stage.getBoundingClientRect().top) + 'px');
-            }
+            dialog.querySelector('[data-action="previous"]').hidden = images.length < 2;
+            dialog.querySelector('[data-action="next"]').hidden = images.length < 2;
         }
 
         modelsContainer.addEventListener('keydown', function (event) {
@@ -753,126 +512,42 @@ document.addEventListener('DOMContentLoaded', function () {
                 setTab(next.id.replace('mh-tab-', ''), true);
             });
         });
-        moreButton.addEventListener('click', function () {
-            previewExpanded = !previewExpanded;
-            updatePreview();
-        });
-        if (window.ResizeObserver) {
-            var previewObserver = new ResizeObserver(updatePreview);
-            previewObserver.observe(galleryColumn);
-            product.querySelectorAll('.mh-product__panel').forEach(function (panel) {
-                previewObserver.observe(panel);
-            });
-        }
         stage.addEventListener('click', function () {
             if (!galleryImages().length) return;
             renderDialog();
-            scrollBeforeDialog = {x: window.scrollX, y: window.scrollY};
-            window.scrollTo({left: 0, top: 0, behavior: 'instant'});
-            document.documentElement.classList.add('mh-product-dialog-open');
-            document.body.classList.add('mh-product-dialog-open');
-            positionDialogBrand();
             dialog.showModal();
         });
         dialog.querySelector('[data-action="close"]').addEventListener('click', function () { dialog.close(); });
-        dialog.addEventListener('close', function () {
-            document.documentElement.classList.remove('mh-product-dialog-open');
-            document.body.classList.remove('mh-product-dialog-open');
-            window.clearTimeout(dialogTouchTimer);
-            dialogTouchTimer = null;
-            dialogTouchStart = null;
-            dialogTouchZoomed = false;
-            dialogLens.classList.remove('is-active');
-            dialogViewport.classList.remove('is-touch-zooming');
-            if (scrollBeforeDialog) {
-                window.scrollTo({left: scrollBeforeDialog.x, top: scrollBeforeDialog.y, behavior: 'instant'});
-                scrollBeforeDialog = null;
-            }
-        });
-        window.addEventListener('resize', function () {
-            if (dialog.open) positionDialogBrand();
-            updatePreview();
-        });
-        if (document.fonts) document.fonts.ready.then(updatePreview);
         dialogViewport.addEventListener('pointermove', function (event) {
             if (event.pointerType !== 'mouse') return;
-            positionDialogLens(event.clientX, event.clientY);
+            var rect = dialogViewport.getBoundingClientRect();
+            var x = event.clientX - rect.left;
+            var y = event.clientY - rect.top;
+            dialogLens.classList.add('is-active');
+            var lensCenter = dialogLens.clientWidth / 2;
+            dialogLens.style.left = x + 'px';
+            dialogLens.style.top = y + 'px';
+            dialogLens.style.backgroundSize = (rect.width * 2) + 'px ' + (rect.height * 2) + 'px';
+            dialogLens.style.backgroundPosition = (lensCenter - x * 2) + 'px ' + (lensCenter - y * 2) + 'px';
         });
-        dialogViewport.addEventListener('pointerleave', function (event) {
-            if (event.pointerType === 'mouse') dialogLens.classList.remove('is-active');
-        });
-        dialogViewport.addEventListener('contextmenu', function (event) {
-            if (dialogTouchStart || event.pointerType === 'touch' || window.matchMedia('(pointer: coarse)').matches) {
-                event.preventDefault();
-            }
-        });
-        dialogViewport.addEventListener('touchstart', function (event) {
-            window.clearTimeout(dialogTouchTimer);
-            dialogTouchTimer = null;
-            dialogTouchZoomed = false;
-            dialogLens.classList.remove('is-active');
-            dialogViewport.classList.remove('is-touch-zooming');
-            if (event.touches.length !== 1) {
-                dialogTouchStart = null;
-                return;
-            }
-            dialogTouchStart = {x: event.touches[0].clientX, y: event.touches[0].clientY};
-            dialogTouchTimer = window.setTimeout(function () {
-                if (!dialogTouchStart) return;
-                dialogTouchZoomed = true;
-                positionDialogLens(dialogTouchStart.x, dialogTouchStart.y, true);
-            }, 450);
-        }, {passive: true});
-        dialogViewport.addEventListener('touchmove', function (event) {
-            if (!dialogTouchStart || event.touches.length !== 1) return;
-            var touch = event.touches[0];
-            if (dialogTouchZoomed) {
-                positionDialogLens(touch.clientX, touch.clientY, true);
-            } else if (Math.abs(touch.clientX - dialogTouchStart.x) > 12 || Math.abs(touch.clientY - dialogTouchStart.y) > 12) {
-                window.clearTimeout(dialogTouchTimer);
-                dialogTouchTimer = null;
-            }
-        }, {passive: true});
-        dialogViewport.addEventListener('touchend', function (event) {
-            if (!dialogTouchStart || !event.changedTouches.length) return;
-            window.clearTimeout(dialogTouchTimer);
-            dialogTouchTimer = null;
-            var dx = event.changedTouches[0].clientX - dialogTouchStart.x;
-            var dy = event.changedTouches[0].clientY - dialogTouchStart.y;
-            dialogTouchStart = null;
-            var wasZoomed = dialogTouchZoomed;
-            dialogTouchZoomed = false;
-            dialogLens.classList.remove('is-active');
-            dialogViewport.classList.remove('is-touch-zooming');
-            if (wasZoomed) return;
-            if (Math.abs(dx) < 45 || Math.abs(dx) <= Math.abs(dy)) return;
-            navigateDialog(dx < 0 ? 1 : -1);
-        }, {passive: true});
-        dialogViewport.addEventListener('touchcancel', function () {
-            window.clearTimeout(dialogTouchTimer);
-            dialogTouchTimer = null;
-            dialogTouchStart = null;
-            dialogTouchZoomed = false;
-            dialogLens.classList.remove('is-active');
-            dialogViewport.classList.remove('is-touch-zooming');
-        });
+        dialogViewport.addEventListener('pointerleave', function () { dialogLens.classList.remove('is-active'); });
         dialog.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 event.preventDefault();
                 dialog.close();
-            } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && galleryImages().length > 1) {
-                event.preventDefault();
-                navigateDialog(event.key === 'ArrowRight' ? 1 : -1);
-                dialogThumbs.querySelector('[aria-pressed="true"]').focus();
             }
         });
-        dialogThumbs.addEventListener('click', function (event) {
-            var button = event.target.closest('button[data-index]');
-            if (!button || !dialogThumbs.contains(button)) return;
-            imageIndex = Number(button.dataset.index);
+        dialog.querySelector('[data-action="previous"]').addEventListener('click', function () {
+            var images = galleryImages();
+            imageIndex = (imageIndex - 1 + images.length) % images.length;
             updateGalleryImage();
             renderDialog();
-            dialogThumbs.querySelector('[aria-pressed="true"]').focus();
+        });
+        dialog.querySelector('[data-action="next"]').addEventListener('click', function () {
+            var images = galleryImages();
+            imageIndex = (imageIndex + 1) % images.length;
+            updateGalleryImage();
+            renderDialog();
         });
         addButton.addEventListener('click', function () {
             if (added) {

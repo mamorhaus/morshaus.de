@@ -11,7 +11,6 @@
                     <div class="mh-product" data-mh-product>
                         <script type="application/json" class="mh-product__data"><?php echo wp_json_encode(morshaus_pilot_product_payload($product), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
                         <div class="mh-product__overview">
-                            <div class="mh-product__visual">
                             <div class="mh-product__gallery-column">
                                 <button class="mh-product__stage" type="button" aria-label="Produktbilder vergrößern" hidden>
                                     <img class="mh-product__image" alt="">
@@ -32,8 +31,6 @@
                                     <div class="mh-product__editions" aria-label="Ausführung wählen"></div>
                                 </div>
                             </div>
-                            </div>
-                            <div class="mh-product__content">
                             <div class="mh-product__detail-column">
                                 <div class="mh-product__heading">
                                     <p class="mh-product__eyebrow"><?php echo esc_html($product['name']); ?></p>
@@ -44,13 +41,10 @@
                                         <button type="button" role="tab" id="mh-tab-description" aria-controls="mh-panel-description" aria-selected="true">Beschreibung</button>
                                         <button type="button" role="tab" id="mh-tab-taste" aria-controls="mh-panel-taste" aria-selected="false" tabindex="-1">Geschmack</button>
                                         <button type="button" role="tab" id="mh-tab-preparation" aria-controls="mh-panel-preparation" aria-selected="false" tabindex="-1">Zubereitung</button>
-                                        <button type="button" role="tab" id="mh-tab-knowledge" aria-controls="mh-panel-knowledge" aria-selected="false" tabindex="-1" hidden>Wissenswertes</button>
                                     </div>
                                     <div id="mh-panel-description" class="mh-product__panel mh-product__description" role="tabpanel" aria-labelledby="mh-tab-description" tabindex="0"></div>
                                     <div id="mh-panel-taste" class="mh-product__panel" role="tabpanel" aria-labelledby="mh-tab-taste" tabindex="0" hidden></div>
                                     <div id="mh-panel-preparation" class="mh-product__panel" role="tabpanel" aria-labelledby="mh-tab-preparation" tabindex="0" hidden></div>
-                                    <div id="mh-panel-knowledge" class="mh-product__panel" role="tabpanel" aria-labelledby="mh-tab-knowledge" tabindex="0" hidden></div>
-                                    <button type="button" class="mh-product__more" hidden>Mehr</button>
                                 </section>
                             </div>
                             <section class="mh-product__purchase" aria-label="Bestellung">
@@ -80,18 +74,17 @@
                                 <p class="mh-product__feedback" role="status" aria-live="polite"></p>
                                 <button type="button" class="mh-product__add">Zur Bestellliste hinzufügen</button>
                             </section>
-                            </div>
                         </div>
                         <dialog class="mh-product__dialog" aria-label="Vergrößerte Produktbilder">
+                            <button type="button" data-action="previous" aria-label="Vorheriges Bild">‹</button>
                             <div class="mh-product__dialog-frame">
-                                <span class="mh-product__dialog-zoom-hint"><span class="mh-product__dialog-zoom-hint-icon" aria-hidden="true">⌕</span>Zum Zoomen gedrückt halten</span>
                                 <div class="mh-product__dialog-viewport">
                                     <img class="mh-product__dialog-image" alt="">
                                     <span class="mh-product__dialog-lens" aria-hidden="true"></span>
                                 </div>
-                                <div class="mh-product__dialog-thumbs" role="group" aria-label="Produktbilder auswählen" hidden></div>
                                 <button type="button" data-action="close" class="mh-product__dialog-close" aria-label="Schließen" autofocus>×</button>
                             </div>
+                            <button type="button" data-action="next" aria-label="Nächstes Bild">›</button>
                         </dialog>
                         <noscript><p>Für die Produktauswahl und die Bestellliste wird JavaScript benötigt.</p></noscript>
                     </div>

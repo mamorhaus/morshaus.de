@@ -26,27 +26,16 @@ Bestelllisten-Button und blendet sich nach drei Sekunden aus.
 Produkte: Die Sencha-Seite nutzt die vorhandenen Produktdaten und Medien aus
 WordPress. Unter „Produkte“ können Ausführungen, Modelle, Mengen, Preise,
 Extras und Texte bearbeitet werden. Die Produktübersicht zeigt Varianten nach
-Ausführung ohne Mengen und Preise. Im Tee-Editor stehen Geschmack und
-zusätzlicher Reiter nebeneinander. Ältere Tee-Ausführungen „Einfach“ und
-„Besonders“ werden als „Alltag“ und „Erlesen“ angezeigt. Ältere Zubereitungen
-im Feld „Wissenswertes“ bleiben gespeichert. Beschreibung und
+Ausführung, ohne Mengen und Preise. Geschmack und zusätzlicher Reiter stehen
+im Tee-Editor nebeneinander. Ältere Tee-Ausführungen „Einfach“ und „Besonders“
+werden als „Alltag“ und „Erlesen“ angezeigt. Ältere Zubereitungen im Feld
+„Wissenswertes“ bleiben erhalten; entsprechend gekennzeichnete
+Geschmacks- und Zubereitungsangaben stehen in ihren jeweiligen Reitern. Beschreibung und
 Merkmale stehen bei Tee und Utensilien unter der Beschreibung oberhalb des
 Bestellblocks; Tee hat zusätzlich einen Geschmacksreiter.
-Der zusätzliche Reiter kann pro Variante für Tee und Utensilien benannt und
-über eine Checkbox ein- oder ausgeblendet werden. Vorhandenes Wissenswertes
-ist zunächst aktiviert und heißt standardmäßig „Wissenswertes“.
-Im Produkt-Admin lassen sich für jede Teevariante unter „Aufgüsse“ beliebig
-viele Aufgüsse mit Temperatur und Ziehzeit als Zahlen eintragen
-(z. B. „70“ und „60“). Auf der Produktseite erscheinen automatisch „°“ und
-„s“. Die Reihenfolge entspricht der Anzeige;
-einzelne Angaben dürfen leer bleiben, vollständig leere Zeilen werden entfernt.
-Ältere Angaben mit Bereichen oder Text bleiben erhalten und können durch
-Zahlen ersetzt werden; einfache Angaben mit Einheit werden übernommen.
-Alte Zubereitungstexte bleiben gespeichert, werden bei Tee aber nicht angezeigt.
-Die Piktogramme der Produktmerkmale entsprechen der Auswahl in der Verwaltung.
-Lange Reiterinhalte können über „Mehr“ geöffnet und mit „Weniger“ wieder
-eingeklappt werden; auf Mobilgeräten umfasst die Vorschau etwa sechs Zeilen.
-Produktmerkmale bleiben in der Beschreibung auch eingeklappt sichtbar.
+Zubereitung erscheint, wo sie relevant ist.
+Die Piktogramme der Produktmerkmale entsprechen der Auswahl in der Verwaltung;
+die Beschreibung wird vollständig angezeigt und nicht automatisch gekürzt.
 Aktivierte Merkmal-Hinweise erscheinen als Tooltip am Info-Symbol. Bilder für
 Dose, Klammer und Brandstempel lassen sich je Variante in der Produktverwaltung
 unter „Extras“ auswählen; beim Anklicken erscheint das Bild in der Galerie,
