@@ -33,11 +33,12 @@ jobs:
             > /tmp/mkdirs.txt
 
           {
-            echo "cd public_html/morshaus.de/wp-content/themes/morshaus-pilot"
+            echo "cd public_html/wp-content/themes/morshaus-pilot"
             cat /tmp/mkdirs.txt
             find . -type f \
               ! -path './.git/*' \
               ! -path './.github/*' \
+              ! -path './BACKLOG.md' \
               -printf 'put "%p" "%p"\n' |
               sed 's#"\./#"#g'
           } > /tmp/sftp-batch.txt
